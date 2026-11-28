@@ -147,6 +147,21 @@ namespace Biblion.Apresentacao
             cb_status.SelectedIndex = 0;
             n_nivel.Value = 0;
             pb_foto.ImageLocation = null;
+            destinoCompleto = ""; // antes não era limpo: a foto escolhida "vazava" para o próximo cadastro/alteração
+        }
+
+        private void FinalizarEdicao()
+        {
+            tbc_control.SelectedTab = tbp_lista;
+            tb_nome.Enabled = false;
+            tb_login.Enabled = false;
+            tb_senha.Enabled = false;
+            cb_status.Enabled = false;
+            n_nivel.Enabled = false;
+            tipoAcao = null;
+            destinoCompleto = "";
+            List<Button> listaDeBotoes = new List<Button> { btn_gravar, btn_cancelar, btn_addFoto };
+            Globais.ConfiguraBotoes(tipoAcao, listaDeBotoes, tsb_primeiro, tsb_anterior, tsb_proximo, tsb_ultimo, tsb_excluir, tsb_incluir, tsb_alterar, tsb_sair);
         }
 
         private void F_Usuarios_Load(object sender, EventArgs e)
@@ -172,9 +187,8 @@ namespace Biblion.Apresentacao
             cb_status.DisplayMember = "Value";
             cb_status.ValueMember = "Key";
 
-            idSelecionado = dgv_usuarios.Rows[0].Cells[0].Value.ToString();
-
             // Carregando dados na Grid
+            // (removido o acesso a Rows[0] antes de carregar a grid: com a tabela vazia o form travava ao abrir)
             carregarGrid();
 
             // Verificar se existem linhas na grid
@@ -278,7 +292,8 @@ namespace Biblion.Apresentacao
                         tb_senha.Text = usuarioSelecionado.Senha;
                         cb_status.SelectedValue = usuarioSelecionado.Status;
                         n_nivel.Value = usuarioSelecionado.Acesso;
-                        pb_foto.ImageLocation = usuarioSelecionado.Img;
+                        pb_foto.ImageLocation = Globais.CaminhoCompletoImagem(usuarioSelecionado.Img);
+                        destinoCompleto = ""; // nenhuma foto nova escolhida ainda
                     }
                 }
                 else
@@ -308,7 +323,8 @@ namespace Biblion.Apresentacao
 
             if(tipoAcao == "alteracao")
             {
-                idSelecionado = dgv_usuarios.Rows[0].Cells[0].Value.ToString();
+                if (dgv_usuarios.CurrentRow != null)
+                    idSelecionado = dgv_usuarios.CurrentRow.Cells[0].Value.ToString();
             }
             else
             {
@@ -356,14 +372,15 @@ namespace Biblion.Apresentacao
             cb_status.SelectedIndex = 0;
             n_nivel.Value = 0;
             pb_foto.ImageLocation = "";
+            destinoCompleto = "";
             tipoAcao = "inclusao";
             alterarDados();
         }
 
         private void btn_gravar_Click(object sender, EventArgs e)
         {
-            //Verifica se foi selecionada foto e pergunta se deseja continuar
-            if (destinoCompleto == "")
+            //Verifica se há foto (nova ou já cadastrada) e pergunta se deseja continuar
+            if (string.IsNullOrEmpty(pb_foto.ImageLocation))
             {
                 if (MessageBox.Show("Sem foto selecionada, deseja continuar?", "Atenção!", MessageBoxButtons.YesNo) == DialogResult.No)
                 {
@@ -382,27 +399,22 @@ namespace Biblion.Apresentacao
                         Login = tb_login.Text,
                         Senha = tb_senha.Text,
                         Status = cb_status.SelectedValue.ToString(),
-                        Acesso = (int)n_nivel.Value,
-                        Img = pb_foto.ImageLocation // Caminho atual da imagem
+                        Acesso = (int)n_nivel.Value
+                        // Img: o controller mantém a imagem atual quando nenhuma nova for escolhida
                     };
 
                     // Chama o método para atualizar o usuário
-                    string caminhoImagemSelecionada = destinoCompleto; // Caminho da imagem carregada pelo usuário
+                    string caminhoImagemSelecionada = destinoCompleto; // Caminho da imagem carregada pelo usuário ("" = manter a atual)
                     usuarioController.AtualizarUsuario(usuario, caminhoImagemSelecionada);
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show($"Erro ao salvar alterações: {ex.Message}");
                 }
-                tbc_control.SelectedTab = tbp_lista;
-                tb_nome.Enabled = false;
-                tb_login.Enabled = false;
-                tb_senha.Enabled = false;
-                cb_status.Enabled = false;
-                n_nivel.Enabled = false;
-                btn_addFoto.Enabled = false;
-                btn_gravar.Enabled = false;
-                btn_cancelar.Enabled = false;
+
+                // Antes a grid não era recarregada e os botões da barra (Incluir, Alterar, Sair...) ficavam desabilitados
+                carregarGrid();
+                FinalizarEdicao();
             }
             else if (tipoAcao == "inclusao")
             {
@@ -415,7 +427,7 @@ namespace Biblion.Apresentacao
                         Senha = tb_senha.Text,
                         Status = cb_status.SelectedValue.ToString(),
                         Acesso = (int)n_nivel.Value,
-                        Img = !string.IsNullOrEmpty(pb_foto.ImageLocation) ? pb_foto.ImageLocation : null
+                        Img = !string.IsNullOrEmpty(destinoCompleto) ? destinoCompleto : null
                     };
 
                     UsuarioController usuarioController = new UsuarioController();
@@ -423,21 +435,22 @@ namespace Biblion.Apresentacao
 
                     if (sucesso)
                     {
-                        // limpa o formulário
-                        LimparFormulario();
-
-                        // Atualiza lista do formulário
+                        // Atualiza lista do formulário (isso dispara o SelectionChanged e preenche os campos,
+                        // por isso a limpeza vem depois)
                         carregarGrid();
 
-                        //Gera novo id após cadastro de usuario
-                        tb_id.Text = Globais.gerarNovoID("tbusuarios").ToString();
-
-                        //Verifica se foi selecionada foto e pergunta se deseja continuar
+                        //Verifica se deseja cadastrar mais um registro
                         if (MessageBox.Show("Deseja Cadastrar mais um registro?", "Atenção!", MessageBoxButtons.YesNo) == DialogResult.No)
                         {
-                            tbc_control.SelectedTab = tbp_lista;
+                            // Antes só trocava de aba e os botões da barra ficavam desabilitados
+                            FinalizarEdicao();
                             return;
                         }
+
+                        LimparFormulario();
+                        tb_id.Text = Globais.gerarNovoID("tbusuarios").ToString();
+                        tbc_control.SelectedTab = tbp_dados;
+                        tb_nome.Focus();
                     }
                 }
                 catch (Exception ex)

@@ -16,64 +16,106 @@ namespace Biblion.Entities
         public static string versao = "2.0";
         public static Boolean logado = false;
         public static int nivel = 0; //0=basico - 1=Gerente - 2=Master
-        public static string caminho = System.Environment.CurrentDirectory;
-        //public static string caminho = System.AppDomain.CurrentDomain.BaseDirectory.ToString();
+        public static string caminho = AppDomain.CurrentDomain.BaseDirectory;
         public static string nomeBanco = "bd_biblion.db";
-        public static string caminhoBanco = @"C:\Users\ph_ma\OneDrive\Documentos\Programação\C#\Biblion2\Biblion\bd\";
-        public static string caminhoFotos = @"C:\Users\ph_ma\OneDrive\Documentos\Programação\C#\Biblion2\Biblion\Resources\";
+
+        // Antes o caminho do banco estava fixo (C:\Users\ph_ma\...), o que fazia o sistema
+        // quebrar em qualquer outro computador. Agora ele é localizado a partir da pasta do executável.
+        public static string caminhoBanco = LocalizarPastaBanco();
+
+        /// <summary>
+        /// Procura a pasta "bd" contendo o banco, começando na pasta do executável e subindo
+        /// os diretórios pais (ex.: bin\Debug -> raiz do projeto). Assim, ao rodar pelo
+        /// Visual Studio, é usado o banco da pasta "bd" do projeto.
+        /// </summary>
+        private static string LocalizarPastaBanco()
+        {
+            var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+            while (dir != null)
+            {
+                string pastaBd = System.IO.Path.Combine(dir.FullName, "bd");
+                if (System.IO.File.Exists(System.IO.Path.Combine(pastaBd, nomeBanco)))
+                {
+                    return pastaBd + System.IO.Path.DirectorySeparatorChar;
+                }
+                dir = dir.Parent;
+            }
+
+            // Não encontrou: usa a pasta "bd" ao lado do executável
+            return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "bd") + System.IO.Path.DirectorySeparatorChar;
+        }
+
+        /// <summary>
+        /// Converte o caminho de imagem salvo no banco (relativo à pasta do executável, ex.: "img\abc.png",
+        /// ou absoluto em registros antigos) em um caminho completo.
+        /// </summary>
+        public static string CaminhoCompletoImagem(string caminhoSalvo)
+        {
+            if (string.IsNullOrWhiteSpace(caminhoSalvo)) return null;
+            return System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, caminhoSalvo);
+        }
 
         public static int gerarNovoID(string tabela)
         {
-            // Recupera o caminho atual da imagem do banco de dados
             using (var conexao = new Conexao())
             {
-                string queryBusca = "";
                 int id = 0;
 
-                queryBusca = "Select COALESCE(Max(id),0) As 'id' from " + tabela;
+                // Obs.: "tabela" vem sempre do próprio código (nunca do usuário), por isso a concatenação é segura aqui.
+                string queryBusca = "Select COALESCE(Max(id),0) As 'id' from " + tabela;
                 using (var comandoBusca = conexao.CriarComando(queryBusca))
+                using (var reader = comandoBusca.ExecuteReader())
                 {
-                    var reader = comandoBusca.ExecuteReader();
-
                     if (reader.Read())
                     {
-                        id = int.Parse(reader["id"].ToString()); // Obtém o caminho da imagem do banco
-                        id++;
+                        id = Convert.ToInt32(reader["id"]) + 1;
                     }
-                    reader.Close();
                     return id;
                 }
             }
         }
 
+        // Move a linha atual da grid para o índice informado (se existir).
+        // Usar CurrentCell move a seleção corretamente, sem deixar várias linhas selecionadas.
+        private static void SelecionarLinha(DataGridView dgv, int indice)
+        {
+            if (dgv == null || dgv.Rows.Count == 0) return;
+            if (indice < 0 || indice >= dgv.Rows.Count) return;
+
+            dgv.CurrentCell = dgv.Rows[indice].Cells[0];
+            dgv.Rows[indice].Selected = true;
+        }
+
+        private static int LinhaAtual(DataGridView dgv)
+        {
+            return dgv.CurrentRow != null ? dgv.CurrentRow.Index : -1;
+        }
+
         public static void primeiro(DataGridView dgv)
         {
-            dgv.Rows[0].Selected = true;
-            dgv.Rows[0].Cells[0].Selected = true;
+            SelecionarLinha(dgv, 0);
         }
 
         public static void ultimo(DataGridView dgv)
         {
-            int nRowIndex = dgv.Rows.Count - 1;
-            int nColumnIndex = 1;
-
-            dgv.Rows[nRowIndex].Selected = true;
-            dgv.Rows[nRowIndex].Cells[nColumnIndex].Selected = true;
+            SelecionarLinha(dgv, dgv.Rows.Count - 1);
         }
 
         public static void anterior(DataGridView dgv)
         {
-            if (dgv.SelectedRows[0].Index > 0)
+            int atual = LinhaAtual(dgv);
+            if (atual > 0)
             {
-                dgv.Rows[dgv.SelectedRows[0].Index - 1].Selected = true;
+                SelecionarLinha(dgv, atual - 1);
             }
         }
 
         public static void proximo(DataGridView dgv)
         {
-            if (dgv.SelectedRows[0].Index < dgv.Rows.Count - 1)
+            int atual = LinhaAtual(dgv);
+            if (atual < dgv.Rows.Count - 1)
             {
-                dgv.Rows[dgv.SelectedRows[0].Index + 1].Selected = true;
+                SelecionarLinha(dgv, atual + 1);
             }
         }
 
@@ -99,7 +141,9 @@ namespace Biblion.Entities
 
         public static void ControleDeKeys(DataGridView dgv, TabControl tbc_control, KeyEventArgs e, string tipoAcao)
         {
-            if (tipoAcao == "")
+            // Antes era (tipoAcao == ""), mas após Gravar/Cancelar os forms definem tipoAcao = null,
+            // e as setas paravam de funcionar. Agora vale para "" e null (nenhuma ação em andamento).
+            if (string.IsNullOrEmpty(tipoAcao))
             {
                 int tecla = e.KeyValue;
                 switch (tecla)
@@ -126,7 +170,7 @@ namespace Biblion.Entities
         {
             try
             {
-                if (tipoAcao != null)
+                if (!string.IsNullOrEmpty(tipoAcao))
                 {
                     foreach (var btn in botoes)
                     {

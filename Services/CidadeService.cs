@@ -6,7 +6,6 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
 using System.Windows.Forms;
 
 namespace Biblion.Services
@@ -41,6 +40,11 @@ namespace Biblion.Services
             HashSet<int> codMunicipiosCadastrados = new HashSet<int>(cidadesCadastradas.ConvertAll(c => c.codMunicipio));
 
             int total = cidadesAPI.Count;
+            if (total == 0)
+            {
+                progress?.Report(100);
+                return;
+            }
             int processed = 0;
 
             foreach (var cidade in cidadesAPI)

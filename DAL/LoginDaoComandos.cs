@@ -1,10 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Data.SqlClient;
 using System.Data.SQLite;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Biblion.DAL
 {
@@ -12,31 +7,37 @@ namespace Biblion.DAL
     {
         public bool tem = false;
         public string mensagem = "";
-        SQLiteCommand cmd = new SQLiteCommand();
-        Conexao conexao = new Conexao();
-        SQLiteDataReader dr;
+        public int nivel = 0; // nível de acesso do usuário logado
 
         public bool verificarLogin(string login, string senha)
         {
-            //procurar no banco esse login e senha
-            cmd.Parameters.Clear();
-            cmd.CommandText = "SELECT * FROM tbusuarios WHERE login = @login AND senha = @senha";
-            cmd.Parameters.AddWithValue("@login", login);
-            cmd.Parameters.AddWithValue("@senha", senha);
+            tem = false;
 
             try
             {
-                // Usando SQLiteCommand para o SQLite
-                cmd.Connection = conexao.Conectar(); // Método para conectar ao SQLite
-                dr = cmd.ExecuteReader(); // Executa o leitor no SQLite
-                if (dr.HasRows)
+                // Antes a conexão e o DataReader nunca eram fechados, o que podia deixar o
+                // arquivo do SQLite bloqueado ("database is locked"). Agora tudo é liberado com using.
+                using (var conexao = new Conexao())
+                using (var cmd = conexao.CriarComando(
+                    // Apenas usuários com status Ativo (A) podem entrar; antes, usuários Bloqueados/Cancelados conseguiam logar.
+                    "SELECT acesso FROM tbusuarios WHERE login = @login AND senha = @senha AND status = 'A'"))
                 {
-                    tem = true; // Define a variável como verdadeira se houver resultados
+                    cmd.Parameters.AddWithValue("@login", login);
+                    cmd.Parameters.AddWithValue("@senha", senha);
+
+                    using (var dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            tem = true;
+                            nivel = Convert.ToInt32(dr["acesso"]);
+                        }
+                    }
                 }
             }
             catch (SQLiteException ex)
             {
-                this.mensagem = "Erro com o Banco de dados!" + ex.Message;
+                this.mensagem = "Erro com o Banco de dados! " + ex.Message;
             }
             return tem;
         }

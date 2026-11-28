@@ -52,7 +52,7 @@ public class CidadeController
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao buscar usuários: " + ex.Message);
+            MessageBox.Show("Erro ao buscar cidades: " + ex.Message);
         }
 
         return cidades;

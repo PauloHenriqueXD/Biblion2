@@ -168,7 +168,7 @@ namespace Biblion.Apresentacao
             dtp_dataPublicacao.Checked = false;
             rtb_descricao.Clear();
             pb_foto.ImageLocation = null;
-            destinoCompleto = null;
+            destinoCompleto = ""; // antes era null, e a verificação (destinoCompleto == "") nunca avisava "Sem foto"
         }
 
         private void F_Livros_Load(object sender, EventArgs e)
@@ -244,14 +244,14 @@ namespace Biblion.Apresentacao
             }
 
             // Obter o registro da linha selecionada
+            // (a data não é necessária para excluir; antes, Convert.ToDateTime quebrava em livros sem data de publicação)
             var livroSelecionado = new Livros
             {
                 Id = Convert.ToInt32(dgv_livros.CurrentRow.Cells["Id"].Value),
-                ISBN = dgv_livros.CurrentRow.Cells["ISBN"].Value.ToString(),
-                Titulo = dgv_livros.CurrentRow.Cells["Título"].Value.ToString(),
-                Autores = dgv_livros.CurrentRow.Cells["Autores"].Value.ToString(),
-                DataPublicacao = Convert.ToDateTime(dgv_livros.CurrentRow.Cells["Data da Publicação"].Value.ToString()),
-                Status = dgv_livros.CurrentRow.Cells["Status"].Value.ToString()
+                ISBN = dgv_livros.CurrentRow.Cells["ISBN"].Value?.ToString(),
+                Titulo = dgv_livros.CurrentRow.Cells["Título"].Value?.ToString(),
+                Autores = dgv_livros.CurrentRow.Cells["Autores"].Value?.ToString(),
+                Status = dgv_livros.CurrentRow.Cells["Status"].Value?.ToString()
             };
 
             // Confirmação do usuário
@@ -312,8 +312,10 @@ namespace Biblion.Apresentacao
                         tb_categoria.Text = livroSelecionado.Categoria;
                         tb_idioma.Text = livroSelecionado.Idioma;
                         cb_status.SelectedValue = livroSelecionado.Status;
-                        pb_foto.ImageLocation = livroSelecionado.UrlCapa;
-                        destinoCompleto = livroSelecionado.UrlCapa;
+                        pb_foto.ImageLocation = Globais.CaminhoCompletoImagem(livroSelecionado.UrlCapa);
+                        // "" = nenhuma capa nova escolhida. Antes recebia a capa atual, o que fazia a imagem
+                        // ser copiada e apagada a cada alteração, mesmo sem trocar a capa.
+                        destinoCompleto = "";
                     }
                 }
                 else
@@ -345,7 +347,8 @@ namespace Biblion.Apresentacao
 
             if (tipoAcao == "alteracao")
             {
-                idSelecionado = dgv_livros.Rows[0].Cells[0].Value.ToString();
+                if (dgv_livros.CurrentRow != null)
+                    idSelecionado = dgv_livros.CurrentRow.Cells[0].Value.ToString();
             }
             else
             {
@@ -394,8 +397,8 @@ namespace Biblion.Apresentacao
 
         private void btn_gravar_Click(object sender, EventArgs e)
         {
-            //Verifica se foi selecionada foto e pergunta se deseja continuar
-            if (destinoCompleto == "")
+            //Verifica se há capa (nova ou já cadastrada) e pergunta se deseja continuar
+            if (string.IsNullOrEmpty(pb_foto.ImageLocation))
             {
                 if (MessageBox.Show("Sem foto selecionada, deseja continuar?", "Atenção!", MessageBoxButtons.YesNo) == DialogResult.No)
                 {
@@ -419,13 +422,16 @@ namespace Biblion.Apresentacao
                         NumeroPaginas = int.Parse(tb_numeroPaginas.Text),
                         Categoria = tb_categoria.Text,
                         Idioma = tb_idioma.Text,
-                        Status = cb_status.SelectedValue.ToString(),
-                        UrlCapa = !string.IsNullOrEmpty(pb_foto.ImageLocation) ? pb_foto.ImageLocation : null
+                        Status = cb_status.SelectedValue.ToString()
+                        // UrlCapa: o controller mantém a capa atual quando nenhuma nova for escolhida
                     };
 
                     // Chama o método para atualizar o registro
-                    string caminhoImagemSelecionada = destinoCompleto; // Caminho da imagem carregada pelo usuário
-                    livroController.AtualizarLivros(livro, caminhoImagemSelecionada);
+                    string caminhoImagemSelecionada = destinoCompleto; // Caminho da imagem carregada pelo usuário ("" = manter a atual)
+                    if (!livroController.AtualizarLivros(livro, caminhoImagemSelecionada))
+                    {
+                        return; // o controller já exibiu o erro; mantém os dados na tela
+                    }
 
                     // limpa o formulário
                     LimparFormulario();
@@ -472,7 +478,7 @@ namespace Biblion.Apresentacao
                         Categoria = tb_categoria.Text,
                         Idioma = tb_idioma.Text,
                         Status = cb_status.SelectedValue.ToString(),
-                        UrlCapa = !string.IsNullOrEmpty(pb_foto.ImageLocation) ? pb_foto.ImageLocation : null
+                        UrlCapa = !string.IsNullOrEmpty(destinoCompleto) ? destinoCompleto : null
                     };
 
                     LivroController livroController = new LivroController();

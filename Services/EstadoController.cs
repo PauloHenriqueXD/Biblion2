@@ -51,7 +51,7 @@ public class EstadoController
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao buscar usuários: " + ex.Message);
+            MessageBox.Show("Erro ao buscar estados: " + ex.Message);
         }
 
         return estados;
@@ -112,7 +112,7 @@ public class EstadoController
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao filtrar usuários: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Erro ao filtrar estados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         return estados;
@@ -286,7 +286,7 @@ public class EstadoController
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Erro ao obter cidades: {ex.Message}");
+            MessageBox.Show($"Erro ao obter estados: {ex.Message}");
         }
 
         return estados;

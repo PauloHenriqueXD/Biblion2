@@ -61,7 +61,7 @@ public class ClienteController
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao buscar usuários: " + ex.Message);
+            MessageBox.Show("Erro ao buscar clientes: " + ex.Message);
         }
 
         return clientes;
@@ -244,7 +244,7 @@ public class ClienteController
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Erro ao obter dados do usuário: {ex.Message}");
+            MessageBox.Show($"Erro ao obter dados do cliente: {ex.Message}");
         }
 
         return cliente;

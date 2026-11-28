@@ -55,18 +55,38 @@ namespace Biblion.Apresentacao
                 progressBarImportacao.Value = value;
             });
 
-            // Para cada item selecionado no CheckedListBox
-            foreach (var item in checkedListBoxEstados.CheckedItems)
+            if (checkedListBoxEstados.CheckedItems.Count == 0)
             {
-                // Converte o item para o tipo 'Estados'
-                Estados estado = item as Estados;
-                if (estado != null)
-                {
-                    // Chama a função de importação passando a sigla do estado (UF)
-                    await cidadeService.AtualizarCidades(estado.Sigla, progressReporter);
-                }
+                MessageBox.Show("Selecione ao menos um estado para importar.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
-            MessageBox.Show("Importação de cidades concluída!");
+
+            // Desabilita o botão durante a importação: antes, clicar duas vezes podia importar as cidades em duplicidade
+            btn_importar.Enabled = false;
+            try
+            {
+                // Para cada item selecionado no CheckedListBox
+                foreach (var item in checkedListBoxEstados.CheckedItems)
+                {
+                    // Converte o item para o tipo 'Estados'
+                    Estados estado = item as Estados;
+                    if (estado != null)
+                    {
+                        // Chama a função de importação passando a sigla do estado (UF)
+                        await cidadeService.AtualizarCidades(estado.Sigla, progressReporter);
+                    }
+                }
+                MessageBox.Show("Importação de cidades concluída!");
+            }
+            catch (Exception ex)
+            {
+                // Sem este try/catch, uma falha de internet/API derrubava o programa (async void)
+                MessageBox.Show("Erro ao importar cidades: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                btn_importar.Enabled = true;
+            }
         }
     }
 }

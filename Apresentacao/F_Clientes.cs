@@ -153,8 +153,9 @@ namespace Biblion.Apresentacao
             tb_email.Clear();
             mtb_Telefone.Clear();
             dtp_datanasc.Checked = false;
-            cb_uf.SelectedIndex = 0;
-            cb_cidades.SelectedIndex = 0;
+            // SelectedIndex = 0 com o combo vazio (sem estados/cidades cadastrados) gerava exceção
+            if (cb_uf.Items.Count > 0) cb_uf.SelectedIndex = 0;
+            if (cb_cidades.Items.Count > 0) cb_cidades.SelectedIndex = 0;
             cb_status.SelectedIndex = 0;
             tb_bairro.Clear();
             tb_endereco.Clear();
@@ -164,11 +165,12 @@ namespace Biblion.Apresentacao
         private void F_Clientes_Load(object sender, EventArgs e)
         {
             //Popular ComboBox Status (Ativo = A | Bloqueado = B | Cancelado = C | Todos = T)
+            // "Todos" primeiro (como nas outras telas): antes o filtro abria em "Ativo" mas a grid mostrava todos
             Dictionary<string, string> st = new Dictionary<string, string>();
+            st.Add("T", "Todos");
             st.Add("A", "Ativo");
             st.Add("B", "Bloqueado");
             st.Add("C", "Cancelado");
-            st.Add("T", "Todos");
             cb_filtroStatus.Items.Clear();
             cb_filtroStatus.DataSource = new BindingSource(st, null);
             cb_filtroStatus.DisplayMember = "Value";
@@ -238,10 +240,8 @@ namespace Biblion.Apresentacao
                 MessageBox.Show($"Erro ao popular ComboBox de estados: {ex.Message}", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
 
-            //selecionando idSelecionado
-            idSelecionado = dgv_clientes.Rows[0].Cells[0].Value.ToString();
-
             // Carregando dados na Grid
+            // (removido o acesso a Rows[0] antes de carregar a grid: com a tabela vazia o form travava ao abrir)
             carregarGrid();
 
             // Verificar se existem linhas na grid
@@ -344,7 +344,8 @@ namespace Biblion.Apresentacao
                         cb_sexo.SelectedValue = clienteSelecionado.Sexo;
                         tb_email.Text = clienteSelecionado.Email;
                         mtb_Telefone.Text = clienteSelecionado.Telefone;
-                        dtp_datanasc.Value = DateTime.Parse(clienteSelecionado.Datanasc);
+                        // TryParse evita erro quando a data está vazia ou em formato inesperado
+                        dtp_datanasc.Value = DateTime.TryParse(clienteSelecionado.Datanasc, out DateTime dataNasc) ? dataNasc : DateTime.Today;
                         cb_uf.SelectedValue = clienteSelecionado.Uf;
                         cb_cidades.SelectedValue = clienteSelecionado.CodMunicipio;
                         cb_status.SelectedValue = clienteSelecionado.Status;
@@ -386,7 +387,8 @@ namespace Biblion.Apresentacao
 
             if (tipoAcao == "alteracao")
             {
-                idSelecionado = dgv_clientes.Rows[0].Cells[0].Value.ToString();
+                if (dgv_clientes.CurrentRow != null)
+                    idSelecionado = dgv_clientes.CurrentRow.Cells[0].Value.ToString();
             }
             else
             {
@@ -470,12 +472,20 @@ namespace Biblion.Apresentacao
                         tb_id.Text = Globais.gerarNovoID("tbcliente").ToString();
 
                         //Verifica se deseja cadastrar mais ou se deseja continuar
-                        if (MessageBox.Show("Deseja Cadastrar mais um registro?", "Atenção!", MessageBoxButtons.YesNo) == DialogResult.No)
+                        // Antes, responder "Sim" fazia o mesmo que "Não" (o código caía no fim_gravar e saía da inclusão).
+                        if (MessageBox.Show("Deseja Cadastrar mais um registro?", "Atenção!", MessageBoxButtons.YesNo) == DialogResult.Yes)
                         {
-                            tbc_control.SelectedTab = tbp_lista;
-                            goto fim_gravar;
-                            return;
+                            carregarGrid();      // recarregar dispara o SelectionChanged, que preenche os campos...
+                            LimparFormulario();  // ...por isso a limpeza vem depois
+                            tb_id.Text = Globais.gerarNovoID("tbcliente").ToString();
+                            tbc_control.SelectedTab = tbp_dados;
+                            tb_nome.Focus();
+                            return; // continua no modo inclusão
                         }
+                    }
+                    else
+                    {
+                        return; // falhou ao gravar: mantém os dados na tela para o usuário corrigir
                     }
                 }
                 catch (Exception ex)
@@ -487,8 +497,6 @@ namespace Biblion.Apresentacao
             {
                 MessageBox.Show("Erro ao salvar dados");
             }
-
-            fim_gravar:
 
             // limpa o formulário
             LimparFormulario();

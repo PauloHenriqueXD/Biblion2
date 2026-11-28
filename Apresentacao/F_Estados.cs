@@ -259,7 +259,9 @@ namespace Biblion.Apresentacao
 
             if (tipoAcao == "alteracao")
             {
-                idSelecionado = dgv_estados.Rows[0].Cells[0].Value.ToString();
+                // Antes usava Rows[0], que quebrava com a grid vazia e pegava sempre a primeira linha
+                if (dgv_estados.CurrentRow != null)
+                    idSelecionado = dgv_estados.CurrentRow.Cells[0].Value.ToString();
             }
             else
             {
@@ -381,9 +383,18 @@ namespace Biblion.Apresentacao
             // Chamando Método de importação da API
             if (MessageBox.Show("Deseja Importar Estados da Internet?", "Atenção!", MessageBoxButtons.YesNo) == DialogResult.Yes)
             {
-                EstadoService service = new EstadoService();
-                await service.AtualizarEstados();
-                MessageBox.Show("Estados importados com sucesso!");
+                try
+                {
+                    EstadoService service = new EstadoService();
+                    await service.AtualizarEstados();
+                    MessageBox.Show("Estados importados com sucesso!");
+                }
+                catch (Exception ex)
+                {
+                    // Sem este try/catch, uma falha de internet/API derrubava o programa (async void)
+                    MessageBox.Show("Erro ao importar estados: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
 
                 // Atualiza lista do formulário
                 carregarGrid();

@@ -41,19 +41,16 @@ namespace Biblion
 
         private void btn_logar_Click(object sender, EventArgs e)
         {
-            //Acessando e Pegando dados de login e senha do usuário
-            Controle controle = new Controle();
-            controle.acessar(tbLogin.Text, tbSenha.Text);
-            
             //Verificando tentativas de login
             tentativaLogin++;
             if (tentativaLogin > 3)
             {
                 MessageBox.Show("Máximo de Tentativas excedido, o sistema irá fechar!");
                 Application.Exit();
+                return; // Application.Exit() não interrompe o método; sem o return o login ainda era processado
             }
 
-            //Verificando se usuário e senha foram informados
+            //Verificando se usuário e senha foram informados (antes de consultar o banco)
             if (tbLogin.Text == "" || tbSenha.Text == "")
             {
                 MessageBox.Show("Usuário e/ou Senha Inválidos!");
@@ -62,12 +59,17 @@ namespace Biblion
                 return;
             }
 
+            //Acessando e Pegando dados de login e senha do usuário
+            Controle controle = new Controle();
+            controle.acessar(tbLogin.Text, tbSenha.Text);
+
             //Conferindo no banco de dados se existe o usuario e senha digitados
             if (controle.mensagem.Equals(""))
             {
                 if (controle.tem)
                 {
                     Globais.logado = true;
+                    Globais.nivel = controle.nivel; // antes o nível de acesso nunca era carregado (ficava sempre 0)
                     Principal principal = new Principal();
                     principal.Show();
                     this.Hide();

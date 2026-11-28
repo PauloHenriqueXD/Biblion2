@@ -290,7 +290,9 @@ namespace Biblion.Apresentacao
 
             if (tipoAcao == "alteracao")
             {
-                idSelecionado = dgv_cidades.Rows[0].Cells[0].Value.ToString();
+                // Antes usava Rows[0], que quebrava com a grid vazia e pegava sempre a primeira linha
+                if (dgv_cidades.CurrentRow != null)
+                    idSelecionado = dgv_cidades.CurrentRow.Cells[0].Value.ToString();
             }
             else
             {

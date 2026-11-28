@@ -201,8 +201,20 @@ public class LivroController
                 }
             }
 
-            // Exclui a imagem da pasta do sistema
-            if (!string.IsNullOrEmpty(caminhoImagem))
+            // Primeiro exclui do banco; a imagem só é apagada se a exclusão der certo
+            // (antes a imagem era apagada antes, e se o DELETE falhasse o registro ficava sem a capa)
+            int linhasAfetadas;
+            using (var conexao = new Conexao())
+            {
+                string query = "DELETE FROM tblivros WHERE id = @Id";
+                using (var command = conexao.CriarComando(query))
+                {
+                    command.Parameters.AddWithValue("@Id", livros.Id);
+                    linhasAfetadas = command.ExecuteNonQuery();
+                }
+            }
+
+            if (linhasAfetadas > 0 && !string.IsNullOrEmpty(caminhoImagem))
             {
                 string caminhoCompletoImagemAntiga = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, caminhoImagem);
 
@@ -212,18 +224,7 @@ public class LivroController
                 }
             }
 
-            // Usando o bloco using para garantir que a conexão será fechada automaticamente
-            using (var conexao = new Conexao())
-            {
-                string query = "DELETE FROM tblivros WHERE id = @Id";
-                var command = conexao.CriarComando(query);
-                command.Parameters.AddWithValue("@Id", livros.Id);
-
-                conexao.Conectar(); // Certifica-se de que a conexão está aberta
-                int linhasAfetadas = command.ExecuteNonQuery();
-
-                return linhasAfetadas > 0;
-            }
+            return linhasAfetadas > 0;
         }
         catch (Exception ex)
         {
@@ -283,7 +284,8 @@ public class LivroController
         return livro;
     }
 
-    public void AtualizarLivros(Livros livro, string caminhoImagemSelecionada)
+    // Retorna true/false: antes era void e a tela mostrava "Livro atualizado com sucesso!" mesmo quando dava erro
+    public bool AtualizarLivros(Livros livro, string caminhoImagemSelecionada)
     {
         try
         {
@@ -339,8 +341,14 @@ public class LivroController
                     }
                 }
 
-                // Atualiza o caminho completo da nova imagem no objeto
-                livro.UrlCapa = novoCaminhoImagem; // Salva o caminho completo
+                // Salva o caminho RELATIVO (img\arquivo.ext). Antes era salvo o caminho completo
+                // (C:\Users\...\bin\Debug\img\...), que deixava de funcionar em outro computador.
+                livro.UrlCapa = Path.Combine("img", nomeArquivo);
+            }
+            else
+            {
+                // Nenhuma imagem nova escolhida: mantém a que já estava no banco
+                livro.UrlCapa = caminhoImagemAntiga;
             }
 
             // Atualiza o banco de dados
@@ -366,10 +374,12 @@ public class LivroController
                 }
             }
 
+            return true;
         }
         catch (Exception ex)
         {
             MessageBox.Show($"Erro ao atualizar o Livro: {ex.Message}");
+            return false;
         }
     }
 
@@ -396,8 +406,8 @@ public class LivroController
 
                 File.Copy(livro.UrlCapa, caminhoCompletoImagem, true);
 
-                // Atualiza o caminho no objeto usuário
-                livro.UrlCapa = caminhoCompletoImagem;
+                // Salva o caminho relativo à pasta do executável
+                livro.UrlCapa = Path.Combine("img", nomeArquivo);
             }
 
             // Insere os dados no banco de dados

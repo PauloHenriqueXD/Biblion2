@@ -193,8 +193,19 @@ public class UsuarioController
                 }
             }
 
-            // Exclui a imagem da pasta do sistema
-            if (!string.IsNullOrEmpty(caminhoImagem))
+            // Primeiro exclui do banco; a imagem só é apagada se a exclusão der certo
+            int linhasAfetadas;
+            using (var conexao = new Conexao())
+            {
+                string query = "DELETE FROM tbusuarios WHERE id = @Id";
+                using (var command = conexao.CriarComando(query))
+                {
+                    command.Parameters.AddWithValue("@Id", usuario.Id);
+                    linhasAfetadas = command.ExecuteNonQuery();
+                }
+            }
+
+            if (linhasAfetadas > 0 && !string.IsNullOrEmpty(caminhoImagem))
             {
                 string caminhoCompletoImagemAntiga = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, caminhoImagem);
 
@@ -204,18 +215,7 @@ public class UsuarioController
                 }
             }
 
-            // Usando o bloco using para garantir que a conexão será fechada automaticamente
-            using (var conexao = new Conexao())
-            {
-                string query = "DELETE FROM tbusuarios WHERE id = @Id";
-                var command = conexao.CriarComando(query);
-                command.Parameters.AddWithValue("@Id", usuario.Id);
-
-                conexao.Conectar(); // Certifica-se de que a conexão está aberta
-                int linhasAfetadas = command.ExecuteNonQuery();
-
-                return linhasAfetadas > 0;
-            }
+            return linhasAfetadas > 0;
         }
         catch (Exception ex)
         {
@@ -323,8 +323,14 @@ public class UsuarioController
                     }
                 }
 
-                // Atualiza o caminho completo da nova imagem no objeto
-                usuario.Img = novoCaminhoImagem; // Salva o caminho completo
+                // Salva o caminho RELATIVO (img\arquivo.ext). Antes era salvo o caminho completo
+                // (C:\Users\...\bin\Debug\img\...), que deixava de funcionar em outro computador.
+                usuario.Img = Path.Combine("img", nomeArquivo);
+            }
+            else
+            {
+                // Nenhuma imagem nova escolhida: mantém a que já estava no banco
+                usuario.Img = caminhoImagemAntiga;
             }
 
             // Atualiza o banco de dados
@@ -376,8 +382,8 @@ public class UsuarioController
 
                 File.Copy(usuario.Img, caminhoCompletoImagem, true);
 
-                // Atualiza o caminho no objeto usuário
-                usuario.Img = caminhoCompletoImagem;
+                // Salva o caminho relativo à pasta do executável
+                usuario.Img = Path.Combine("img", nomeArquivo);
             }
 
             // Insere os dados no banco de dados
