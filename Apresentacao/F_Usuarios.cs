@@ -289,7 +289,7 @@ namespace Biblion.Apresentacao
                         tb_id.Text = usuarioSelecionado.Id.ToString();
                         tb_nome.Text = usuarioSelecionado.Nome;
                         tb_login.Text = usuarioSelecionado.Login;
-                        tb_senha.Text = usuarioSelecionado.Senha;
+                        tb_senha.Text = ""; // a senha é guardada como hash; em branco = manter a atual
                         cb_status.SelectedValue = usuarioSelecionado.Status;
                         n_nivel.Value = usuarioSelecionado.Acesso;
                         pb_foto.ImageLocation = Globais.CaminhoCompletoImagem(usuarioSelecionado.Img);

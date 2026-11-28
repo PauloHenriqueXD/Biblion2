@@ -190,6 +190,7 @@ public class ClienteController
                 conexao.Conectar(); // Certifica-se de que a conexão está aberta
                 int linhasAfetadas = command.ExecuteNonQuery();
 
+                Biblion.Services.Auditoria.Registrar("EXCLUIR", "tbcliente", cliente.Id);
                 return linhasAfetadas > 0;
             }
         }
@@ -279,6 +280,7 @@ public class ClienteController
                     comando.Parameters.AddWithValue("@id", cliente.Id);
 
                     comando.ExecuteNonQuery();
+                    Biblion.Services.Auditoria.Registrar("ALTERAR", "tbcliente", cliente.Id);
                 }
             }
 
@@ -322,6 +324,7 @@ public class ClienteController
 
                     comando.ExecuteNonQuery();
                     sucesso = true;
+                    Biblion.Services.Auditoria.Registrar("INCLUIR", "tbcliente", null);
                 }
             }
 

@@ -215,6 +215,7 @@ public class UsuarioController
                 }
             }
 
+            Biblion.Services.Auditoria.Registrar("EXCLUIR", "tbusuarios", usuario.Id);
             return linhasAfetadas > 0;
         }
         catch (Exception ex)
@@ -336,12 +337,13 @@ public class UsuarioController
             // Atualiza o banco de dados
             using (var conexao = new Conexao())
             {
-                string query = "UPDATE tbusuarios SET nome = @nome, login = @login, senha = @senha, status = @status, acesso = @acesso, img = @img WHERE id = @id";
+                // Senha em branco = manter a atual. Quando informada, é gravada como hash (nunca em texto puro).
+                string query = "UPDATE tbusuarios SET nome = @nome, login = @login, senha = CASE WHEN @senha = '' THEN senha ELSE @senha END, status = @status, acesso = @acesso, img = @img WHERE id = @id";
                 using (var comando = conexao.CriarComando(query))
                 {
                     comando.Parameters.AddWithValue("@nome", usuario.Nome);
                     comando.Parameters.AddWithValue("@login", usuario.Login);
-                    comando.Parameters.AddWithValue("@senha", usuario.Senha);
+                    comando.Parameters.AddWithValue("@senha", string.IsNullOrEmpty(usuario.Senha) ? "" : Biblion.Services.Senha.GerarHash(usuario.Senha));
                     comando.Parameters.AddWithValue("@status", usuario.Status);
                     comando.Parameters.AddWithValue("@acesso", usuario.Acesso);
                     comando.Parameters.AddWithValue("@img", usuario.Img); // Salva o caminho completo no banco
@@ -351,6 +353,7 @@ public class UsuarioController
                 }
             }
 
+            Biblion.Services.Auditoria.Registrar("ALTERAR", "tbusuarios", usuario.Id, usuario.Login + (string.IsNullOrEmpty(usuario.Senha) ? "" : " (senha alterada)"));
             MessageBox.Show("Usuário atualizado com sucesso!");
         }
         catch (Exception ex)
@@ -362,6 +365,12 @@ public class UsuarioController
     public bool InserirUsuario(Usuarios usuario)
     {
         bool sucesso = false;
+
+        if (string.IsNullOrEmpty(usuario.Senha))
+        {
+            MessageBox.Show("Informe a senha do novo usuário.", "Atenção", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
 
         try
         {
@@ -399,7 +408,7 @@ public class UsuarioController
                     comando.Parameters.AddWithValue("@id", Globais.gerarNovoID("tbusuarios"));
                     comando.Parameters.AddWithValue("@nome", usuario.Nome);
                     comando.Parameters.AddWithValue("@login", usuario.Login);
-                    comando.Parameters.AddWithValue("@senha", usuario.Senha);
+                    comando.Parameters.AddWithValue("@senha", Biblion.Services.Senha.GerarHash(usuario.Senha));
                     comando.Parameters.AddWithValue("@status", usuario.Status);
                     comando.Parameters.AddWithValue("@acesso", usuario.Acesso);
                     comando.Parameters.AddWithValue("@img", usuario.Img);
@@ -409,6 +418,7 @@ public class UsuarioController
                 }
             }
 
+            Biblion.Services.Auditoria.Registrar("INCLUIR", "tbusuarios", null, usuario.Login);
             MessageBox.Show("Usuário cadastrado com sucesso!");
         }
         catch (Exception ex)

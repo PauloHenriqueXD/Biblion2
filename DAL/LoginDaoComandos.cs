@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Biblion.Services;
+using System;
 using System.Data.SQLite;
 
 namespace Biblion.DAL
@@ -7,7 +8,9 @@ namespace Biblion.DAL
     {
         public bool tem = false;
         public string mensagem = "";
-        public int nivel = 0; // nível de acesso do usuário logado
+        public int nivel = 0;      // nível de acesso do usuário logado
+        public int usuarioId = 0;
+        public string nome = "";
 
         public bool verificarLogin(string login, string senha)
         {
@@ -15,23 +18,42 @@ namespace Biblion.DAL
 
             try
             {
-                // Antes a conexão e o DataReader nunca eram fechados, o que podia deixar o
-                // arquivo do SQLite bloqueado ("database is locked"). Agora tudo é liberado com using.
+                int id = 0;
+                string senhaSalva = null;
+
+                // Busca só pelo login (a senha é conferida pelo hash em código).
+                // Apenas usuários com status Ativo (A) podem entrar.
                 using (var conexao = new Conexao())
-                using (var cmd = conexao.CriarComando(
-                    // Apenas usuários com status Ativo (A) podem entrar; antes, usuários Bloqueados/Cancelados conseguiam logar.
-                    "SELECT acesso FROM tbusuarios WHERE login = @login AND senha = @senha AND status = 'A'"))
+                using (var cmd = conexao.CriarComando("SELECT id, nome, senha, acesso FROM tbusuarios WHERE login = @login AND status = 'A'"))
                 {
                     cmd.Parameters.AddWithValue("@login", login);
-                    cmd.Parameters.AddWithValue("@senha", senha);
 
                     using (var dr = cmd.ExecuteReader())
                     {
-                        if (dr.Read())
+                        while (dr.Read())
                         {
-                            tem = true;
-                            nivel = Convert.ToInt32(dr["acesso"]);
+                            string salva = dr["senha"].ToString();
+                            if (Senha.Conferir(senha, salva))
+                            {
+                                tem = true;
+                                id = Convert.ToInt32(dr["id"]);
+                                nome = dr["nome"].ToString();
+                                nivel = Convert.ToInt32(dr["acesso"]);
+                                senhaSalva = salva;
+                                break;
+                            }
                         }
+                    }
+                }
+
+                if (tem)
+                {
+                    usuarioId = id;
+
+                    // Senhas antigas ainda em texto puro são convertidas em hash no primeiro login
+                    if (!Senha.EhHash(senhaSalva))
+                    {
+                        Banco.Executar("UPDATE tbusuarios SET senha = @s WHERE id = @id", "@s", Senha.GerarHash(senha), "@id", id);
                     }
                 }
             }

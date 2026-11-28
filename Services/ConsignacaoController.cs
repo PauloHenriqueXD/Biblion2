@@ -1,10 +1,12 @@
 using Biblion.DAL;
 using Biblion.Entities;
+using Biblion.Services;
 using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SQLite;
 using System.Globalization;
+using System.Linq;
 using System.Windows.Forms;
 
 public class ConsignacaoController
@@ -264,6 +266,13 @@ public class ConsignacaoController
         if (c.Status == "F" && !c.DataAcerto.HasValue) c.DataAcerto = DateTime.Today;
         if (c.Status != "F") c.DataAcerto = null;
 
+        if (!inclusao && AcertoRecebido(c.Id))
+        {
+            MessageBox.Show("O acerto desta consignação já foi recebido no Financeiro. Estorne o recebimento antes de alterá-la.",
+                "Atenção", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+
         try
         {
             if (inclusao)
@@ -331,10 +340,17 @@ public class ConsignacaoController
                         }
                     }
 
+                    SincronizarEstoqueEFinanceiro(new Transacao(con, tx), c);
                     tx.Commit();
                 }
             }
+            Auditoria.Registrar(inclusao ? "INCLUIR" : "ALTERAR", "tbconsignacoes", c.Id, "Status " + c.Status);
             return true;
+        }
+        catch (ApplicationException ex)
+        {
+            MessageBox.Show(ex.Message, "Atenção", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
         }
         catch (Exception ex)
         {
@@ -348,6 +364,13 @@ public class ConsignacaoController
         if (id <= 0)
             throw new ArgumentException("Consignação inválida para exclusão.");
 
+        if (AcertoRecebido(id))
+        {
+            MessageBox.Show("O acerto desta consignação já foi recebido no Financeiro. Estorne o recebimento antes de excluí-la.",
+                "Atenção", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+
         try
         {
             using (var conexao = new Conexao())
@@ -355,6 +378,10 @@ public class ConsignacaoController
                 SQLiteConnection con = conexao.Conectar();
                 using (SQLiteTransaction tx = con.BeginTransaction())
                 {
+                    var t = new Transacao(con, tx);
+                    t.Executar("DELETE FROM tbestoque_movimentos WHERE origem = 'CONSIGNACAO' AND referencia = @id", "@id", id);
+                    t.Executar("DELETE FROM tbfinanceiro WHERE origem = 'CONSIGNACAO' AND referencia = @id", "@id", id);
+
                     using (var cmd = new SQLiteCommand("DELETE FROM tbconsignacao_itens WHERE consignacao_id = @id", con, tx))
                     {
                         cmd.Parameters.AddWithValue("@id", id);
@@ -369,6 +396,7 @@ public class ConsignacaoController
                     }
 
                     tx.Commit();
+                    if (linhasAfetadas > 0) Auditoria.Registrar("EXCLUIR", "tbconsignacoes", id);
                     return linhasAfetadas > 0;
                 }
             }
@@ -377,6 +405,42 @@ public class ConsignacaoController
         {
             MessageBox.Show($"Erro ao excluir consignação: {ex.Message}", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
+        }
+    }
+
+    private static bool AcertoRecebido(int consignacaoId) =>
+        Convert.ToInt32(Banco.Escalar("SELECT COUNT(*) FROM tbfinanceiro WHERE origem = 'CONSIGNACAO' AND referencia = @r AND status = 'P'",
+            "@r", consignacaoId)) > 0;
+
+    /// <summary>
+    /// Refaz os movimentos de estoque e a conta a receber desta consignação (dentro da mesma transação da gravação):
+    ///  - saída dos livros enviados e entrada dos devolvidos (cancelada = nenhum movimento, os livros voltaram);
+    ///  - ao finalizar o acerto, lança a conta a receber com o valor líquido (vendido - comissão).
+    /// </summary>
+    private static void SincronizarEstoqueEFinanceiro(Transacao t, Consignacoes c)
+    {
+        t.Executar("DELETE FROM tbestoque_movimentos WHERE origem = 'CONSIGNACAO' AND referencia = @id", "@id", c.Id);
+        t.Executar("DELETE FROM tbfinanceiro WHERE origem = 'CONSIGNACAO' AND referencia = @id AND status <> 'P'", "@id", c.Id);
+
+        if (c.Status != "C")
+        {
+            foreach (var g in c.Itens.GroupBy(i => i.LivroId))
+            {
+                int liquido = g.Sum(i => i.Quantidade - i.QuantidadeDevolvida);
+                if (liquido > 0) EstoqueController.ConferirSaldo(t, g.Key, liquido, g.First().LivroTitulo);
+            }
+            foreach (var item in c.Itens)
+            {
+                EstoqueController.Movimentar(t, item.LivroId, "S", item.Quantidade, "CONSIGNACAO", c.Id, null, item.ValorUnitario, "Enviado em consignação");
+                if (item.QuantidadeDevolvida > 0)
+                    EstoqueController.Movimentar(t, item.LivroId, "E", item.QuantidadeDevolvida, "CONSIGNACAO", c.Id, null, item.ValorUnitario, "Devolvido da consignação");
+            }
+        }
+
+        if (c.Status == "F" && c.ValorReceber > 0)
+        {
+            FinanceiroController.Lancar(t, "R", $"Acerto da consignação nº {c.Id}", c.ClienteId, null, c.ValorReceber,
+                c.DataAcerto ?? DateTime.Today, "CONSIGNACAO", c.Id);
         }
     }
 

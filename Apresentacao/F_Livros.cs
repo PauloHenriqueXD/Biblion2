@@ -19,6 +19,75 @@ namespace Biblion.Apresentacao
         {
             InitializeComponent();
             livroController = new LivroController(); // Inicializa o controller
+            CriarBotaoIsbn();
+        }
+
+        /// <summary>Botão "Buscar" ao lado do ISBN: preenche os dados do livro pela internet (BrasilAPI / Google Books).</summary>
+        private void CriarBotaoIsbn()
+        {
+            tb_ISBN.Width = 135;
+            var btn = new Button { Text = "Buscar", Location = new Point(tb_ISBN.Right + 3, tb_ISBN.Top - 1), Size = new Size(57, 22), Enabled = false };
+            new ToolTip().SetToolTip(btn, "Busca título, autores, editora e capa pelo ISBN (precisa de internet)");
+            tb_ISBN.Parent.Controls.Add(btn);
+            tb_ISBN.EnabledChanged += (s, e) => btn.Enabled = tb_ISBN.Enabled;
+            btn.Click += (s, e) => BuscarIsbn();
+            tb_ISBN.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter && tb_ISBN.Enabled) { e.SuppressKeyPress = true; BuscarIsbn(); }
+            };
+        }
+
+        private void BuscarIsbn()
+        {
+            string isbn = Biblion.Services.IsbnService.Normalizar(tb_ISBN.Text);
+            if (!Biblion.Services.IsbnService.Valido(isbn))
+            {
+                MessageBox.Show("ISBN inválido. Confira os 10 ou 13 dígitos.", "Atenção", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                var d = Biblion.Services.IsbnService.Buscar(isbn);
+                if (d == null)
+                {
+                    MessageBox.Show("Nenhum livro encontrado para este ISBN.", "Busca por ISBN", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                if (tb_titulo.Text.Trim() != "" &&
+                    MessageBox.Show($"Encontrado: {d.Titulo}\n\nSubstituir os dados já digitados?", "Busca por ISBN", MessageBoxButtons.YesNo) == DialogResult.No)
+                    return;
+
+                tb_ISBN.Text = isbn;
+                tb_titulo.Text = d.Titulo ?? "";
+                tb_autores.Text = d.Autores ?? "";
+                tb_editora.Text = d.Editora ?? "";
+                rtb_descricao.Text = d.Descricao ?? "";
+                tb_categoria.Text = d.Categoria ?? "";
+                tb_idioma.Text = d.Idioma ?? "";
+                if (d.Paginas > 0) tb_numeroPaginas.Text = d.Paginas.ToString();
+                if (d.DataPublicacao.HasValue) dtp_dataPublicacao.Value = d.DataPublicacao.Value;
+
+                try
+                {
+                    string capa = Biblion.Services.IsbnService.BaixarCapa(d.UrlCapa);
+                    if (capa != null)
+                    {
+                        pb_foto.ImageLocation = capa;
+                        destinoCompleto = capa;
+                    }
+                }
+                catch { /* sem capa: o usuário pode escolher uma manualmente */ }
+            }
+            catch (ApplicationException ex)
+            {
+                MessageBox.Show(ex.Message, "Busca por ISBN", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
         }
 
         private LivroController livroController;

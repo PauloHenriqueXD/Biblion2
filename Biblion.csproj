@@ -116,6 +116,46 @@
     <Compile Include="Apresentacao\Principal.Designer.cs">
       <DependentUpon>Principal.cs</DependentUpon>
     </Compile>
+    <Compile Include="DAL\Banco.cs" />
+    <Compile Include="DAL\Esquema.cs" />
+    <Compile Include="Services\Seguranca.cs" />
+    <Compile Include="Services\FornecedorController.cs" />
+    <Compile Include="Services\ExemplarController.cs" />
+    <Compile Include="Services\EmprestimoController.cs" />
+    <Compile Include="Apresentacao\Base\Ui.cs" />
+    <Compile Include="Apresentacao\Base\F_Dialogo.cs" />
+    <Compile Include="Apresentacao\Base\F_CadastroBase.cs" />
+    <Compile Include="Apresentacao\F_Fornecedores.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Apresentacao\F_Exemplares.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Apresentacao\F_Configuracoes.cs" />
+    <Compile Include="Apresentacao\F_Emprestimos.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Apresentacao\F_Reservas.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Services\EstoqueController.cs" />
+    <Compile Include="Services\FinanceiroController.cs" />
+    <Compile Include="Services\VendaController.cs" />
+    <Compile Include="Apresentacao\F_Estoque.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Apresentacao\F_Financeiro.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Apresentacao\F_Vendas.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Services\IsbnService.cs" />
+    <Compile Include="Services\BackupService.cs" />
+    <Compile Include="Services\RelatorioController.cs" />
+    <Compile Include="Apresentacao\F_Relatorios.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="DAL\Conexao.cs" />
     <Compile Include="DAL\LoginDaoComandos.cs" />
     <Compile Include="Apresentacao\Form1.cs">

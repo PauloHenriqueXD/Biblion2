@@ -70,12 +70,17 @@ namespace Biblion
                 {
                     Globais.logado = true;
                     Globais.nivel = controle.nivel; // antes o nível de acesso nunca era carregado (ficava sempre 0)
+                    Globais.usuarioId = controle.usuarioId;
+                    Globais.usuarioLogin = tbLogin.Text;
+                    Globais.usuarioNome = controle.nome;
+                    Biblion.Services.Auditoria.Registrar("LOGIN", "tbusuarios", controle.usuarioId, "Login realizado");
                     Principal principal = new Principal();
                     principal.Show();
                     this.Hide();
                 }
                 else
                 {
+                    Biblion.Services.Auditoria.Registrar("LOGIN_FALHA", "tbusuarios", null, "Tentativa com o login: " + tbLogin.Text);
                     MessageBox.Show("Login não encontrado", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     tbLogin.Clear();
                     tbSenha.Clear();

@@ -157,6 +157,7 @@ public class CidadeController
                 conexao.Conectar(); // Certifica-se de que a conexão está aberta
                 int linhasAfetadas = command.ExecuteNonQuery();
 
+                Biblion.Services.Auditoria.Registrar("EXCLUIR", "tbcidades", cidade.Id);
                 return linhasAfetadas > 0;
             }
         }
@@ -225,6 +226,7 @@ public class CidadeController
                     comando.Parameters.AddWithValue("@id", cidade.Id);
 
                     comando.ExecuteNonQuery();
+                    Biblion.Services.Auditoria.Registrar("ALTERAR", "tbcidades", cidade.Id);
                 }
             }
         }
@@ -257,6 +259,7 @@ public class CidadeController
 
                     comando.ExecuteNonQuery();
                     sucesso = true;
+                    Biblion.Services.Auditoria.Registrar("INCLUIR", "tbcidades", null);
                 }
             }
         }

@@ -224,6 +224,7 @@ public class LivroController
                 }
             }
 
+            Biblion.Services.Auditoria.Registrar("EXCLUIR", "tblivros", livros.Id);
             return linhasAfetadas > 0;
         }
         catch (Exception ex)
@@ -371,6 +372,7 @@ public class LivroController
                     comando.Parameters.AddWithValue("@id", livro.Id);
 
                     comando.ExecuteNonQuery();
+                    Biblion.Services.Auditoria.Registrar("ALTERAR", "tblivros", livro.Id);
                 }
             }
 
@@ -437,6 +439,7 @@ public class LivroController
 
                     comando.ExecuteNonQuery();
                     sucesso = true;
+                    Biblion.Services.Auditoria.Registrar("INCLUIR", "tblivros", null);
                 }
             }
 

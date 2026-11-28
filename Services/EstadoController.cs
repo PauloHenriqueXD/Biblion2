@@ -153,6 +153,7 @@ public class EstadoController
                 conexao.Conectar(); // Certifica-se de que a conexão está aberta
                 int linhasAfetadas = command.ExecuteNonQuery();
 
+                Biblion.Services.Auditoria.Registrar("EXCLUIR", "tbestados", estado.Id);
                 return linhasAfetadas > 0;
             }
         }
@@ -219,6 +220,7 @@ public class EstadoController
                     comando.Parameters.AddWithValue("@id", estado.Id);
 
                     comando.ExecuteNonQuery();
+                    Biblion.Services.Auditoria.Registrar("ALTERAR", "tbestados", estado.Id);
                 }
             }
         }
@@ -250,6 +252,7 @@ public class EstadoController
 
                     comando.ExecuteNonQuery();
                     sucesso = true;
+                    Biblion.Services.Auditoria.Registrar("INCLUIR", "tbestados", null);
                 }
             }
         }

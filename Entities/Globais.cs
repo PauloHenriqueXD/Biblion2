@@ -13,9 +13,12 @@ namespace Biblion.Entities
 {
     class Globais
     {
-        public static string versao = "2.0";
+        public static string versao = "2.1";
         public static Boolean logado = false;
         public static int nivel = 0; //0=basico - 1=Gerente - 2=Master
+        public static int usuarioId = 0;
+        public static string usuarioLogin = "";
+        public static string usuarioNome = "";
         public static string caminho = AppDomain.CurrentDomain.BaseDirectory;
         public static string nomeBanco = "bd_biblion.db";
 
