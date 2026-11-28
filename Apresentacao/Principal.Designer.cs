@@ -36,6 +36,8 @@
             this.cidadesToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
             this.estadosToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
             this.clientesToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
+            this.movimentacoesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.consignacoesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.relatóriosToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.utilitáriosToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.ajudaToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -51,6 +53,7 @@
             this.menuStrip1.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.gerenciamentoToolStripMenuItem,
+            this.movimentacoesToolStripMenuItem,
             this.relatóriosToolStripMenuItem,
             this.utilitáriosToolStripMenuItem,
             this.ajudaToolStripMenuItem,
@@ -107,6 +110,21 @@
             this.clientesToolStripMenuItem1.Size = new System.Drawing.Size(180, 22);
             this.clientesToolStripMenuItem1.Text = "Livros";
             this.clientesToolStripMenuItem1.Click += new System.EventHandler(this.clientesToolStripMenuItem1_Click);
+            // 
+            // movimentacoesToolStripMenuItem
+            // 
+            this.movimentacoesToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.consignacoesToolStripMenuItem});
+            this.movimentacoesToolStripMenuItem.Name = "movimentacoesToolStripMenuItem";
+            this.movimentacoesToolStripMenuItem.Size = new System.Drawing.Size(106, 21);
+            this.movimentacoesToolStripMenuItem.Text = "Movimentações";
+            // 
+            // consignacoesToolStripMenuItem
+            // 
+            this.consignacoesToolStripMenuItem.Name = "consignacoesToolStripMenuItem";
+            this.consignacoesToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.consignacoesToolStripMenuItem.Text = "Consignações";
+            this.consignacoesToolStripMenuItem.Click += new System.EventHandler(this.consignacoesToolStripMenuItem_Click);
             // 
             // relatóriosToolStripMenuItem
             // 
@@ -185,6 +203,8 @@
         private System.Windows.Forms.ToolStripMenuItem cidadesToolStripMenuItem1;
         private System.Windows.Forms.ToolStripMenuItem clientesToolStripMenuItem1;
         private System.Windows.Forms.ToolStripMenuItem clientesToolStripMenuItem2;
+        private System.Windows.Forms.ToolStripMenuItem movimentacoesToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem consignacoesToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem relatóriosToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem utilitáriosToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem ajudaToolStripMenuItem;

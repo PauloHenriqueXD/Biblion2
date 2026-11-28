@@ -83,5 +83,11 @@ namespace Biblion.Apresentacao
             F_Livros f_Livros = new F_Livros();
             AbreForm (0, f_Livros);
         }
+
+        private void consignacoesToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            F_Consignacoes f_Consignacoes = new F_Consignacoes();
+            AbreForm(0, f_Consignacoes);
+        }
     }
 }

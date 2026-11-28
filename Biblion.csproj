@@ -74,6 +74,12 @@
     <Compile Include="Apresentacao\F_Cidades.Designer.cs">
       <DependentUpon>F_Cidades.cs</DependentUpon>
     </Compile>
+    <Compile Include="Apresentacao\F_Consignacoes.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Apresentacao\F_Consignacoes.Designer.cs">
+      <DependentUpon>F_Consignacoes.cs</DependentUpon>
+    </Compile>
     <Compile Include="Apresentacao\F_Clientes.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -120,6 +126,7 @@
     </Compile>
     <Compile Include="Entities\Cidades.cs" />
     <Compile Include="Entities\Clientes.cs" />
+    <Compile Include="Entities\Consignacoes.cs" />
     <Compile Include="Entities\Estados.cs" />
     <Compile Include="Entities\Globais.cs" />
     <Compile Include="Entities\Livros.cs" />
@@ -130,6 +137,7 @@
     <Compile Include="Services\CidadeController.cs" />
     <Compile Include="Services\CidadeService.cs" />
     <Compile Include="Services\ClienteController.cs" />
+    <Compile Include="Services\ConsignacaoController.cs" />
     <Compile Include="Services\EstadoController.cs" />
     <Compile Include="Services\EstadoService.cs" />
     <Compile Include="Services\LivroController.cs" />
@@ -139,6 +147,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Apresentacao\F_Cidades.resx">
       <DependentUpon>F_Cidades.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Apresentacao\F_Consignacoes.resx">
+      <DependentUpon>F_Consignacoes.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Apresentacao\F_Clientes.resx">
       <DependentUpon>F_Clientes.cs</DependentUpon>
