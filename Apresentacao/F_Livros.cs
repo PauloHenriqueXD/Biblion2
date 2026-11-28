@@ -55,17 +55,23 @@ namespace Biblion.Apresentacao
                     MessageBox.Show("Nenhum livro encontrado para este ISBN.", "Busca por ISBN", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
-                if (tb_titulo.Text.Trim() != "" &&
-                    MessageBox.Show($"Encontrado: {d.Titulo}\n\nSubstituir os dados já digitados?", "Busca por ISBN", MessageBoxButtons.YesNo) == DialogResult.No)
-                    return;
+                // Mostra o que foi encontrado (com capa e fonte) para o usuário confirmar que é o livro certo
+                Cursor = Cursors.Default;
+                using (var confirma = new F_ConfirmaIsbn(d, tb_titulo.Text.Trim() != ""))
+                {
+                    if (confirma.ShowDialog(this) != DialogResult.OK) return;
+                }
+                Cursor = Cursors.WaitCursor;
 
+                // Só troca o campo quando a fonte trouxe um valor (o que não veio continua como estava)
+                void Preencher(Control campo, string valor) { if (!string.IsNullOrWhiteSpace(valor)) campo.Text = valor.Trim(); }
                 tb_ISBN.Text = isbn;
-                tb_titulo.Text = d.Titulo ?? "";
-                tb_autores.Text = d.Autores ?? "";
-                tb_editora.Text = d.Editora ?? "";
-                rtb_descricao.Text = d.Descricao ?? "";
-                tb_categoria.Text = d.Categoria ?? "";
-                tb_idioma.Text = d.Idioma ?? "";
+                Preencher(tb_titulo, d.Titulo);
+                Preencher(tb_autores, d.Autores);
+                Preencher(tb_editora, d.Editora);
+                Preencher(rtb_descricao, d.Descricao);
+                Preencher(tb_categoria, d.Categoria);
+                Preencher(tb_idioma, d.Idioma);
                 if (d.Paginas > 0) tb_numeroPaginas.Text = d.Paginas.ToString();
                 if (d.DataPublicacao.HasValue) dtp_dataPublicacao.Value = d.DataPublicacao.Value;
 

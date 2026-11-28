@@ -156,6 +156,9 @@
     <Compile Include="Apresentacao\F_Relatorios.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Apresentacao\F_ConfirmaIsbn.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="DAL\Conexao.cs" />
     <Compile Include="DAL\LoginDaoComandos.cs" />
     <Compile Include="Apresentacao\Form1.cs">
